@@ -1,0 +1,243 @@
+local player = game.Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+-- 1. Main ScreenGui
+local myGui = Instance.new("ScreenGui")
+myGui.Name = "Jemuelsangbariel_Functional_V34"
+myGui.ResetOnSpawn = false
+myGui.Parent = playerGui
+
+-- RAINBOW CONTROLLER
+local uiElements = {}
+task.spawn(function()
+    while true do
+        for i = 0, 1, 0.01 do
+            local color = Color3.fromHSV(i, 0.8, 1)
+            local tInfo = TweenInfo.new(0.1, Enum.EasingStyle.Linear)
+            for _, obj in pairs(uiElements) do
+                if obj:IsA("UIStroke") then
+                    TweenService:Create(obj, tInfo, {Color = color}):Play()
+                elseif (obj:IsA("Frame") or obj:IsA("TextButton")) and obj.Name == "RainbowPart" then
+                    TweenService:Create(obj, tInfo, {BackgroundColor3 = color}):Play()
+                end
+            end
+            task.wait(0.1)
+        end
+    end
+end)
+
+-- DRAG LOGIC
+local function makeDraggable(obj)
+    local dragging, dragInput, dragStart, startPos
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = obj.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    obj.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    RunService.Heartbeat:Connect(function()
+        if dragging and dragInput then
+            local delta = dragInput.Position - dragStart
+            obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+-- 2. LOGIN & 12-SECOND LOADING
+local loginFrame = Instance.new("Frame", myGui)
+loginFrame.Size = UDim2.new(0, 260, 0, 170)
+loginFrame.Position = UDim2.new(0.5, -130, 0.5, -85)
+loginFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Instance.new("UICorner", loginFrame)
+table.insert(uiElements, Instance.new("UIStroke", loginFrame))
+
+local keyBox = Instance.new("TextBox", loginFrame)
+keyBox.Size = UDim2.new(0.85, 0, 0, 40)
+keyBox.Position = UDim2.new(0.075, 0, 0.35, 0)
+keyBox.PlaceholderText = "Enter Key..."
+keyBox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+keyBox.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", keyBox)
+
+local loginBtn = Instance.new("TextButton", loginFrame)
+loginBtn.Size = UDim2.new(0.85, 0, 0, 35)
+loginBtn.Position = UDim2.new(0.075, 0, 0.7, 0)
+loginBtn.Text = "VALIDATE"
+loginBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+loginBtn.TextColor3 = Color3.new(1, 1, 1)
+Instance.new("UICorner", loginBtn)
+makeDraggable(loginFrame)
+
+local loadFrame = Instance.new("Frame", myGui)
+loadFrame.Size = UDim2.new(0, 350, 0, 120)
+loadFrame.Position = UDim2.new(0.5, -175, 0.5, -60)
+loadFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+loadFrame.Visible = false
+Instance.new("UICorner", loadFrame)
+table.insert(uiElements, Instance.new("UIStroke", loadFrame))
+
+local barBg = Instance.new("Frame", loadFrame)
+barBg.Size = UDim2.new(0.8, 0, 0, 10)
+barBg.Position = UDim2.new(0.1, 0, 0.6, 0)
+barBg.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+local barFill = Instance.new("Frame", barBg)
+barFill.Name = "RainbowPart"
+barFill.Size = UDim2.new(0, 0, 1, 0)
+Instance.new("UICorner", barFill)
+table.insert(uiElements, barFill)
+
+-- 3. MAIN UI
+local mainFrame = Instance.new("Frame", myGui)
+mainFrame.Size = UDim2.new(0, 580, 0, 420)
+mainFrame.Position = UDim2.new(0.5, -290, 0.5, -210)
+mainFrame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+mainFrame.Visible = false
+Instance.new("UICorner", mainFrame)
+table.insert(uiElements, Instance.new("UIStroke", mainFrame))
+
+-- Watermark Branding (Bottom Right)
+local jTag = Instance.new("TextLabel", mainFrame)
+jTag.Size = UDim2.new(0, 100, 0, 20)
+jTag.Position = UDim2.new(1, -110, 1, -25)
+jTag.Text = "jemuelgui"
+jTag.TextColor3 = Color3.fromRGB(200, 200, 200)
+jTag.Font = Enum.Font.GothamBold
+jTag.BackgroundTransparency = 1
+
+-- Sidebar & Pages
+local sidebar = Instance.new("ScrollingFrame", mainFrame)
+sidebar.Size = UDim2.new(0, 140, 1, -80)
+sidebar.Position = UDim2.new(0, 10, 0, 10)
+sidebar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+sidebar.ScrollBarThickness = 0
+Instance.new("UICorner", sidebar)
+Instance.new("UIListLayout", sidebar).Padding = UDim.new(0, 5)
+
+local container = Instance.new("Frame", mainFrame)
+container.Size = UDim2.new(1, -170, 1, -100)
+container.Position = UDim2.new(0, 160, 0, 40)
+container.BackgroundTransparency = 1
+
+local pages = {}
+local function createPage(id, label)
+    local page = Instance.new("ScrollingFrame", container)
+    page.Size = UDim2.new(1, 0, 1, 0)
+    page.Visible = false
+    page.BackgroundTransparency = 1
+    Instance.new("UIListLayout", page).Padding = UDim.new(0, 5)
+    pages[id] = page
+
+    local btn = Instance.new("TextButton", sidebar)
+    btn.Size = UDim2.new(0.9, 0, 0, 35)
+    btn.Text = label
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    Instance.new("UICorner", btn)
+    btn.MouseButton1Click:Connect(function()
+        for _, p in pairs(pages) do p.Visible = false end
+        page.Visible = true
+    end)
+    return page
+end
+
+-- FUNCTIONAL TOGGLE SYSTEM
+local function addToggle(p, name, callback)
+    local enabled = false
+    local t = Instance.new("TextButton", p)
+    t.Size = UDim2.new(1, -10, 0, 35)
+    t.Text = name .. ": OFF"
+    t.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+    t.TextColor3 = Color3.new(1, 1, 1)
+    t.Font = Enum.Font.GothamBold
+    Instance.new("UICorner", t)
+    
+    t.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        t.Text = name .. (enabled and ": ON" or ": OFF")
+        t.TextColor3 = enabled and Color3.fromRGB(0, 255, 150) or Color3.new(1, 1, 1)
+        if callback then callback(enabled) end
+    end)
+end
+
+-- 4. ACTUAL GAME FUNCTIONS (Action Logic)
+local function instantGrowAction(state)
+    task.spawn(function()
+        while state do
+            -- Look for plants on your plot and fire the grow event
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v:IsA("ProximityPrompt") and (v.ObjectText == "Water" or v.ActionText == "Harvest") then
+                    fireproximityprompt(v)
+                end
+            end
+            task.wait(0.5)
+        end
+    end)
+end
+
+-- CATEGORIES
+local farmPage = createPage("Farming", "Farming")
+local miscPage = createPage("Misc", "Misc")
+farmPage.Visible = true
+
+-- Apply logic to the button
+addToggle(farmPage, "Instant Grow", instantGrowAction)
+addToggle(farmPage, "Auto-Harvest", function(s) 
+    while s do
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") and v.ActionText == "Harvest" then
+                fireproximityprompt(v)
+            end
+        end
+        task.wait(1)
+    end
+end)
+
+-- 5. BUTTON & LOGIN LOGIC
+local toggleButton = Instance.new("TextButton", myGui)
+toggleButton.Size = UDim2.new(0, 55, 0, 55)
+toggleButton.Position = UDim2.new(0, 20, 0.5, -27)
+toggleButton.Text = "J"
+toggleButton.Font = Enum.Font.GothamBlack
+toggleButton.TextSize = 28
+toggleButton.Visible = false
+Instance.new("UICorner", toggleButton).CornerRadius = UDim.new(1, 0)
+
+task.spawn(function()
+    while true do
+        for i = 0, 1, 0.01 do
+            toggleButton.BackgroundColor3 = Color3.fromHSV(i, 0.8, 1)
+            task.wait(0.01)
+        end
+    end
+end)
+
+loginBtn.MouseButton1Click:Connect(function()
+    if keyBox.Text == "jemuelgui" then
+        loginFrame.Visible = false
+        loadFrame.Visible = true
+        local tween = TweenService:Create(barFill, TweenInfo.new(12, Enum.EasingStyle.Linear), {Size = UDim2.new(1, 0, 1, 0)})
+        tween:Play()
+        tween.Completed:Connect(function()
+            loadFrame.Visible = false
+            mainFrame.Visible = true
+            toggleButton.Visible = true
+        end)
+    end
+end)
+
+toggleButton.MouseButton1Click:Connect(function()
+    mainFrame.Visible = not mainFrame.Visible
+end)
+makeDraggable(mainFrame)
+makeDraggable(toggleButton)
